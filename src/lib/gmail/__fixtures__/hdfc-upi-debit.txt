@@ -1,0 +1,10 @@
+Dear Customer,
+
+Greetings from HDFC Bank!
+
+Rs.25000.00 is debited from your account ending 0000001234 towards VPA payee@example.test (Synthetic Recipient) on 20-12-26.
+
+UPI transaction reference no.: TESTUPIREF0001.
+
+Warm regards,
+HDFC Bank

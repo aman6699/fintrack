@@ -1,87 +1,123 @@
-# Progress
+# FinTrack Progress
 
-## Phase 1
-- [x] Verified existing Next.js App Router, TypeScript, Tailwind CSS, and ESLint setup.
-- [x] Added Supabase SSR/browser clients and email/password sign-in, logout, and route protection.
-- [x] Added initial schema migration with RLS.
-- [x] Added responsive sample dashboard and navigation.
-- [x] Added project conventions and requirements.
-- [ ] Run lint, TypeScript, and production build.
-- [ ] Configure Supabase project credentials and Auth user manually.
+## Phase 1 — Foundation
+- [x] Next.js App Router, TypeScript, Tailwind CSS, and ESLint project foundation.
+- [x] Supabase SSR/browser clients, email/password authentication, logout, and protected routes.
+- [x] Initial profiles, financial accounts, and categories schema with owner RLS.
+- [x] Responsive dashboard foundation and project conventions.
+- [x] Supabase project configured and user authentication working (confirmed during development).
+- [ ] ESLint currently cannot start because installed dependencies are missing `@babel/core`.
+- [ ] Production build last failed because Next could not fetch Geist fonts from Google Fonts in the build environment.
 
-No Phase 2 work has started.
-
-## Phase 2A navigation (in progress)
-- [x] Replaced dashboard sidebar and mobile navigation state buttons with Next.js links.
-- [x] Active navigation styling now derives from the current pathname.
-- [x] Added `/budgets` to the authenticated middleware matcher.
-- [x] Added authenticated placeholder pages at `/accounts`, `/transactions`, `/budgets`, `/analytics`, and `/settings` with consistent headings and descriptions; no financial functionality or data was added.
-- [x] TypeScript passed (`npx tsc --noEmit`).
-- [ ] ESLint could not start: missing `@babel/core` in installed dependency tree; no lint results produced.
-- [x] Added `export const instant = false` to all five placeholder routes, matching the working Home route's Next.js 16.5.3 blocking-route configuration. Supabase auth checks and `connection()` remain intact.
-- [x] TypeScript passed after the blocking-route configuration update.
-- [x] Renamed the `/` navigation item to Overview (active state remains URL-derived) and added an accessible mobile-only back button on secondary placeholder pages, with history and `/` fallback.
-- [x] TypeScript passed after navigation adjustments (`npx tsc --noEmit`).
-- [x] Fixed desktop sidebar navigation: it now includes Overview, Accounts, Transactions, Budgets, Analytics, and Settings as route links. Kept mobile navigation intact and restored its link styling after conversion to `Link` elements.
-- [x] TypeScript passed after sidebar fix (`npx tsc --noEmit`).
-- [x] Added a mobile navigation drawer opened by the hamburger, with route links and active styling; it closes via link selection, overlay, close button, or Escape and locks background scrolling while open. Existing bottom navigation and desktop sidebar remain unchanged.
-- [x] TypeScript passed after mobile drawer implementation (`npx tsc --noEmit`).
+## Phase 2A — Navigation and authenticated placeholders
+- [x] Sidebar and mobile navigation use route links with URL-based active state; Overview links to `/`.
+- [x] Authenticated placeholder routes exist for Accounts, Transactions, Budgets, Analytics, and Settings.
+- [x] `/budgets` is included in the protected middleware matcher.
+- [x] Mobile drawer supports links, active state, overlay/close/Escape dismissal, and background scroll lock.
+- [x] Shared back button works on mobile and desktop secondary pages and falls back to `/` without an in-app history entry.
+- [x] TypeScript checks passed after navigation work.
 
 ## Phase 2B — Accounts management
-- [x] Inspected the existing migration: account fields are `id`, `user_id`, `name`, `account_type`, `currency_code`, `opening_balance`, `is_active`, `created_at`, and `updated_at`; RLS restricts all access to rows whose `user_id = auth.uid()`.
-- [x] Implemented account listing, create, edit, and archive with authenticated Supabase client operations and loading, empty, and error states. No balance input or financial calculations were added.
-- [x] Supported schema account types: checking (shown as Bank account), savings, cash, credit card, investment, and other. The schema has no institution field and no wallet type, so neither can be stored; no migration was added.
-- [x] TypeScript passed (`npx tsc --noEmit`).
-- [ ] ESLint blocked by missing `@babel/core` in installed dependencies.
-- [ ] Live Supabase CRUD could not be exercised in this environment; verify create/list/edit/archive against the configured project.
-- [x] RLS insert failure root cause identified: the account creation insert omitted required `user_id`, so the policy `WITH CHECK (auth.uid() = user_id)` rejected it. `profiles` is not a required relationship for account rows; the FK targets `auth.users(id)` directly.
-- [x] Account creation now obtains the validated Supabase session user via `auth.getUser()` and inserts that user's ID as `user_id`. No browser form field controls ownership. Existing RLS policy still enforces ownership for insert and all CRUD access.
-- [x] `npx tsc --noEmit` passed after the fix.
-- [ ] Authenticated create and cross-user isolation could not be exercised without a live Supabase session/project test setup; verify in Supabase before considering CRUD runtime-tested.
+- [x] Account list, create, edit, archive, and loading/empty/error states implemented with authenticated Supabase access and RLS.
+- [x] Account creation supplies `user_id` from `auth.getUser()`; browser form does not provide ownership.
+- [x] User manually confirmed Accounts management works.
+- [ ] Cross-user isolation has not been independently tested in this workspace.
 
-## Phase 2C — Transactions management
-- [x] Inspected the existing schema and confirmed there were no transaction/ledger tables. Accounts and categories are owned by `user_id` with RLS; existing account types and category shape are unchanged.
-- [x] Added a new transactions migration: integer `amount_paise`, transaction kind, date, notes, source account, optional destination, and category. Composite ownership foreign keys ensure all account/category references belong to the transaction owner; RLS applies `auth.uid() = user_id` for all operations.
-- [x] Transfers are one row with distinct source/destination accounts and no category, preserving separation from income/expense rows for future analytics.
-- [x] Added transaction list, income/expense/transfer creation, edit, confirmed delete, account/category/date/type filters, and loading/empty/error states.
-- [x] Input rupees are parsed as decimal text into integer paise; database requires positive amounts. Browser user ID is taken from validated Supabase auth, not form fields.
-- [x] `npx tsc --noEmit` passed.
-- [ ] ESLint unavailable: installed dependencies are missing `@babel/core`.
+## Phase 2C — Transactions and categories
+- [x] Transactions migration uses positive integer paise, one-row transfers, owner RLS, and composite owner foreign keys for account/category references.
+- [x] Transaction creation, editing, deletion, filtering, and transfer support implemented.
+- [x] Categories use the existing table with active/archived state, active-name uniqueness, and owner RLS.
+- [x] Category creation supplies the validated Supabase user ID; category type edits are blocked when transactions reference the category.
+- [x] User manually confirmed category creation and transaction creation/management work.
+- [x] Transaction forms show active categories matching income/expense type and no category for transfers.
+- [ ] Automated transaction arithmetic, filtering, and cross-user isolation tests were not run in this workspace.
 
-## Phase 2D — Dashboard and Home transaction entry
-- [x] Extracted the existing transaction creation/edit composer and authenticated Supabase save logic into a shared component. Transactions and Home both use it; Home supports expense, income, and transfer with the same account/category validation.
-- [x] Home Add Transaction closes on success, shows a success status, and calls `router.refresh()` to reload dashboard data; save failures stay visible in the form.
-- [x] Home now reads active accounts and the authenticated user's transactions through the server Supabase client under existing RLS.
-- [x] Account balances are calculated in paise as opening balance plus income, less expenses, less transfers sent, plus transfers received. Only active accounts are included. INR aggregate total sums INR account balances; each account displays in its stored currency.
-- [x] Current-month income and expenses sum only matching transaction types; transfers are excluded. Recent transactions show the latest five records. Empty account and transaction states are shown, and failed requests display an error without fabricated numeric totals.
-- [x] `npx tsc --noEmit` passed after Tasks 1 and 2.
-- [ ] ESLint could not start because `@babel/core` is missing from the existing dependency tree.
-- [ ] Could not run authenticated Home/transaction integration tests against a live Supabase project; verify with real session data, including transfers, before treating runtime figures as validated.
-- [ ] Live Supabase CRUD, filtering, and cross-user isolation could not be tested in this environment. Apply the new migration before using the Transactions page.
-- [x] Confirmed each transaction form has one `transaction_date` picker; From/To date inputs are only history filters. Transfers use that same single transaction date.
-- [x] Made the shared secondary-page back button visible on desktop/laptop as well as mobile. It uses Next.js history only when an in-app history index exists, otherwise returns to `/`; the main dashboard has no back button.
-- [x] `npx tsc --noEmit` passed after these UX corrections.
-- [x] Added manual Categories management under Settings using the existing `categories` table: active/archived lists, create, safe edit, and archive. Category IDs and ownership use the authenticated Supabase session/RLS.
-- [x] Added a migration adding `is_active` and an active-only unique index per user/type/name. Existing categories remain active by default; existing transaction references are preserved.
-- [x] Transaction forms now load active categories only, filter by income/expense type, omit categories for transfers, and link to Settings with a helpful message when no applicable category exists. The list reloads when returning to the Transactions page.
-- [x] Category type edits are blocked when existing transactions reference the category; archive preserves references.
-- [x] `npx tsc --noEmit` passed for category management and transaction integration.
-- [ ] Live create/edit/archive and type-specific category selection could not be tested without a configured Supabase session.
-- [ ] Apply `supabase/migrations/202612230001_category_archiving.sql` in Supabase before using the new category UI; ESLint status remains blocked by missing `@babel/core`.
-- [x] Category RLS insert failure diagnosed: the existing owner policy is `FOR ALL` with `USING (auth.uid() = user_id)` and `WITH CHECK (auth.uid() = user_id)`, and RLS is enabled. Category creation omitted the required `user_id`, unlike the corrected account insert. No schema trigger/profile dependency conflicts were found.
-- [x] Category creation now reads the authenticated user with `auth.getUser()` and supplies that session ID; no form-provided owner ID is trusted. Existing RLS remains the enforcement boundary.
-- [x] `npx tsc --noEmit` passed. No SQL migration is required for this insert fix.
+## Phase 2D — Real dashboard data and Home transaction entry
+- [x] Home loads active accounts and authenticated transaction data through the server Supabase client.
+- [x] Account balances use opening balance plus income, less expenses and transfers sent, plus transfers received. Monthly income/expense excludes transfers. Recent transactions and account overview are shown.
+- [x] Home Add Transaction reuses the shared transaction composer, supports income/expense/transfer, shows success/errors, and refreshes dashboard data after save.
+- [x] User manually confirmed Home Add Transaction works and dashboard financial information is correct.
+- [ ] Automated dashboard calculation tests were not run in this workspace.
 
-## Dashboard prerender investigation
-- [x] Project-wide search and Home render-path review found no `Date.now()`, `new Date()`, performance clock reads, or time-derived dashboard sample values.
-- [x] Root cause: Cache Components is enabled in `next.config.ts`; Home performs request-dependent Supabase cookie/auth access without first establishing the request boundary. Next.js prerendering reached unstable request-time work. Added `connection()` at the start of Home, before Supabase access.
-- [x] TypeScript check passed (`npx tsc --noEmit`).
-- [ ] ESLint could not run: installed dependency tree is missing `@babel/core` (ESLint 9.39.5 / eslint-config-next); no lint findings were produced.
-- [ ] Live Home route verification is pending: no dev server was running to restart in this session. Clear `.next` and restart the app to verify against the configured Supabase session.
+## Phase 3A — Secure Gmail OAuth connection
+- [x] Google OAuth authorization-code flow uses Gmail read-only scope, signed state bound to Supabase user, and HTTP-only state cookie.
+- [x] Tokens are AES-256-GCM encrypted server-side and stored in an owner-RLS-protected `gmail_connections` table. No service-role credential or token is exposed to browser code.
+- [x] Server refreshes expired access tokens; cancellation and authorization/configuration failures have status handling.
+- [x] User manually confirmed Gmail OAuth connection works and remains connected after page refresh.
+- [x] Gmail OAuth configuration and its Supabase migration are therefore applied in the user’s environment (manual confirmation of working connection).
+- [ ] Cancellation, token-expiry, revocation, and cross-user isolation edge cases have not been independently tested.
+- [ ] Phase 3B email scanning and transaction extraction have not started.
 
-## Blocking RouteServer follow-up
-- [x] Confirmed Next.js 16.5.3 supports the App Router `instant` segment config by inspecting installed `app-segment-config.d.ts` and runtime implementation.
-- [x] Root cause: Home performs uncached, request-specific Supabase session/auth work while Cache Components (`cacheComponents: true`) is enabled. `connection()` marks request-time execution, but the route still needs an explicit blocking-route opt-out from instant-navigation prerendering. Added `export const instant = false` to the Home page only; authentication remains in place and user session data is not cached.
-- [x] Cleared `.next` and attempted `npm run dev`; startup was blocked by environment `listen EPERM` on `0.0.0.0:3000`, so live route rendering could not be verified here.
-- [x] `npx tsc --noEmit` passed.
-- [ ] `npm run lint` remains blocked because the installed dependency tree is missing `@babel/core`.
+## Phase 3B — Gmail detection and review (in progress)
+- [x] Added Settings `Fetch Transactions` action, server-side Gmail API list/get requests, bounded pagination (up to five 100-message pages from the last 180 days), and an extracted-details review list.
+- [x] Gmail bodies are processed in server memory only. Persisted records contain owner, Gmail message ID, extracted INR amount/type/date/description/payment-source/sender, and creation time; raw body/subject is not stored or returned.
+- [x] Added message deduplication unique on `(user_id, gmail_message_id)` and owner-based RLS on the new review table. No extracted item is inserted into `transactions`.
+- [x] Heuristics skip OTP/promotional/unrelated balance alert and credit-card bill-payment emails, distinguish refunds/transfers/income/expenses, require one explicit INR amount and an explicit transaction date in message text, and ignore uncertain cases.
+- [x] Uses the existing Gmail read-only scope and server-side token refresh helper; revoked access prompts reconnect.
+- [x] `npx tsc --noEmit` passed after implementation.
+- [ ] Production build attempted and failed because Next could not fetch Geist/Geist Mono from Google Fonts in this environment.
+- [ ] Gmail scanning, extraction accuracy, API pagination, duplicate handling, and cross-user isolation have not been tested against a live mailbox.
+- [ ] Apply `supabase/migrations/202612250001_gmail_detected_transactions.sql` in Supabase before using Fetch Transactions.
+- [ ] Extraction is deliberately conservative and regex-based; bank email formats vary, so unmatched/ambiguous messages are skipped. No ML or paid service is used.
+- [x] Investigated delayed POST 401/disconnected behavior without starting a scan. Confirmed the scanner deleted Gmail connection rows on any Gmail 401 or 403, and the status endpoint deleted rows on any token refresh failure. The scan also made up to 500 message-detail requests serially with one access token, explaining long request duration and possible token expiry mid-scan.
+- [x] Removed automatic connection deletion from scan/status failures. A Gmail 401 triggers one forced server-side refresh and retry; only explicit OAuth `invalid_grant` reports reauthorization required. Gmail 403, 429, network, timeout, and other upstream failures are reported as temporary and retain stored credentials.
+- [x] Changed message detail fetches to bounded parallel batches and persist each successful batch as it completes, preserving detections if a later batch/page fails. Existing user/message uniqueness remains.
+- [x] Confirmed Settings performs one status GET and one review-list GET on mount; it does not automatically POST a scan. The only other status GET is user-triggered disconnect/status refresh.
+- [x] `npx tsc --noEmit` passed after scan failure handling changes.
+- [ ] No Gmail fetch was run for this investigation. Live verification of 401 refresh, temporary error retention, and partial persistence remains outstanding.
+- [x] Added redacted Gmail scan diagnostics for current operation stage, Gmail status/reason code, refresh attempt/result, batch/page counts, and database operation/code/message. UI now displays safe stage/status/reason and refreshes the review list after failures so prior successful batches remain visible.
+- [x] `npx tsc --noEmit` passed after diagnostic instrumentation.
+- [ ] The specific upstream cause of the observed 502 is not knowable from the old generic response alone. Inspect the new `[gmail-scan]` / `[gmail-token]` deployment log event on the next user-initiated scan; no scan was initiated during this investigation.
+- [x] Implemented targeted Gmail `rateLimitExceeded`/429 exponential backoff with jitter, five total attempts, and capped `Retry-After` handling. Successful batches remain saved; failed message IDs alone are kept at the resume cursor.
+- [x] Added per-user durable scan queue/cursor and atomic five-minute scan lease via `claim_gmail_scan()`. The scan refreshes its lease during discovery and after each batch. Progress GET polling is read-only; a second POST receives 409 while a scan is active. A short 300ms pause separates successful batches.
+- [x] Settings displays live processed/total progress while a manually started scan is running, plus clear resumable rate-limit messaging. No scan is triggered automatically.
+- [x] `npx tsc --noEmit` passed after resumable rate-limit handling.
+- [ ] Apply `supabase/migrations/202612260001_gmail_scan_progress.sql` before using resumable scanning. Rate-limit recovery and concurrent-scan behavior have not been exercised against a live Gmail mailbox.
+- [x] Fixed completed-scan handling: a normal Fetch action now reports the saved completed scan instead of discovering the same 500-message window again. A separately labelled “Scan for new emails” action explicitly requests a fresh scan.
+- [x] Updated the lease claim to preserve `scan_status` while locking. Previously, the claim changed a completed row to `running` before the route inspected it, which made completed scans look resumable and caused them to restart.
+- [x] Progress now distinguishes listed Gmail message IDs from successfully downloaded message details. Durable counters track each conservative extraction rejection rule, duplicate skips, inserted suggestions, and database insert failures.
+- [x] Review rows continue to load from the owner-filtered `gmail_detected_transactions` query; no scan or ledger write was run during this investigation.
+- [x] Settings now surfaces review-query failures instead of silently presenting an empty review list when saved rows could not be loaded.
+- [ ] Past zero-suggestion cause cannot be classified from the current persisted state: the previous schema had no per-rule diagnostics. A successful scan completion with zero additions means no candidate passed extraction or all candidates conflicted with existing unique message IDs; an insert error would have returned a failed scan. The live authenticated Supabase state could not be queried from this workspace.
+- [ ] Apply `supabase/migrations/202612270001_gmail_scan_diagnostics.sql` to enable detailed diagnostics and the corrected scan-claim function. New diagnostic counters have not been verified against a live mailbox.
+- [x] `npx tsc --noEmit` passed after scan completion and diagnostics changes.
+- [x] Added HDFC-style `Rs.25000.00` UPI debit parsing, `DD-MM-YY` date support, explicit debit classification, VPA payee description, bank sender normalization, UPI method, and transaction reference extraction. Account identifiers are reduced to the last four digits before persistence and display.
+- [x] Added conservative exclusions for UPI collect requests and pending/failed/declined notifications; existing OTP and amount/date validation remains in place.
+- [x] Added sanitized parser tests for the HDFC debit fixture, Rs/Rs./INR/₹ amounts, two-digit-year dates, debit/credit/refund/transfer, and failed/pending/collect/OTP cases. `node --test src/lib/gmail/extract.test.mjs` passed (5 tests); `npx tsc --noEmit` passed.
+- [x] Rejected Gmail message IDs are now stored separately from the pending queue and can be reprocessed only through an explicit Settings action. Reprocessing requests only those message details and preserves existing review rows and deduplication.
+- [ ] Rejected IDs from scans completed before this tracking was deployed were not persisted and cannot be reconstructed from aggregate counters. To revisit those legacy rejects, the user must explicitly start a fresh scan; no scan was started during this change.
+- [ ] Apply `supabase/migrations/202612280001_gmail_hdfc_extraction.sql` after the earlier Gmail detection, scan-progress, and scan-diagnostics migrations. It adds payment method/reference fields and the rejected-message queue; RLS ownership policies remain unchanged.
+- [x] Added a confirmed “Reset Gmail Scan” Settings action and authenticated owner-scoped reset RPC. It clears only the caller's progress row and refuses to reset while that user's scan lease is active; OAuth credentials and detected review records are untouched.
+- [x] An idle reset state now causes the next manual Fetch Transactions request to discover Gmail message IDs again. Existing `(user_id, gmail_message_id)` deduplication remains in place.
+- [ ] Apply `supabase/migrations/202612290001_gmail_scan_reset.sql` after the scan-state migrations. Reset/active-scan race behavior has not been exercised against Supabase; no scan or reset was run during implementation.
+- [x] Confirmed the scanner invokes the shared HDFC-capable extractor for each successfully downloaded Gmail message. The body reader previously decoded only `text/plain`; HTML-only or HTML-fallback notifications produced an empty extraction body and were counted as missing INR amounts.
+- [x] Added recursive MIME decoding that prefers plain text and falls back to sanitized HTML-to-text, including common HTML entity decoding. Added sanitized HTML and multipart fixtures; the HDFC plain-text fixture remains passing.
+- [x] Split new amount rejection counters into no INR marker, marker without a supported numeric amount, and multiple INR markers/matches; retained the old aggregate key for historical counters. Safe batch logs now include plain-text/HTML-fallback/missing-body totals and rejection pattern counts without email content or identifiers.
+- [ ] The observed 169 historical amount rejections cannot be attributed to HTML-only content without their original messages. No real message examples were inspected and no scan was run; real mailbox success remains unverified.
+- [x] `node --test src/lib/gmail/extract.test.mjs` passed all 7 tests, `npx tsc --noEmit` passed, and `git diff --check` passed. No migration is required for this MIME/parser instrumentation because rejection details remain in the existing JSONB counter column.
+- [x] Confirmed `src/app/api/gmail/transactions/route.ts` calls the shared extractor on the parsed Gmail `messages.get` response. Added plain-text preference and decoded HTML fallback for nested MIME parts; batch logs expose only body-format and rejection counts.
+- [x] Split current amount rejections into missing marker, marker with unsupported value, and multiple markers, while retaining historical `amount_missing_or_ambiguous` reporting. No message body or financial identifiers are logged.
+- [x] `node --test src/lib/gmail/extract.test.mjs` passed 7 sanitized tests, including the HDFC plain-text fixture and HTML/multipart MIME fixtures. `npx tsc --noEmit` and `git diff --check` passed. Live Gmail extraction remains unverified; no scan was run.
+- [x] Added assertions for separate missing-marker, malformed-marker, multiple-match, and no-readable-body rejection codes; extraction suite passes 8 tests after this diagnostic addition.
+- [x] Added HDFC credit card purchase extraction as an expense and initiated reversal extraction as a refund candidate with `reversal_initiated_unconfirmed` review status. The review UI explicitly warns that initiation does not confirm settlement.
+- [x] Added sanitized purchase/reversal fixtures using a synthetic card suffix, plus negative tests for declined card purchases and credit card bill payments. UPI extraction, unique message deduplication, and review-only storage are unchanged.
+- [ ] Apply `supabase/migrations/202612300001_gmail_card_alert_review_status.sql` to persist the unconfirmed-reversal review status. It adds one constrained column to the detected suggestion table; it does not change RLS.
+- [x] `node --test src/lib/gmail/extract.test.mjs` passed all 11 parser tests; `npx tsc --noEmit` and `git diff --check` passed. No live Gmail scan was run.
+- [x] Added conservative HDFC UPI settlement detection when the alert explicitly names CRED Club and reports a completed debit. The suggestion stores integer paise, the transaction date, UPI method, source-account last four only, bank sender, and UPI reference; it is typed as `credit_card_payment`, never as income or expense.
+- [x] Added active credit-card destination matching by explicitly extracted card suffix, or a suggested card only when exactly one active card exists. Multiple/ambiguous cards require selection; no active card requires adding one. Account settings can retain only four card digits for matching.
+- [x] Gmail review now labels settlement suggestions, shows source and destination, permits a different destination card, and confirms a selected card through an owner-checked server RPC. Confirmation remains review-only and does not create a ledger transaction. Existing per-user Gmail message-ID upsert deduplication is unchanged.
+- [x] Added sanitized CRED settlement and explicit-card-suffix fixtures/tests, plus tests for ordinary UPI expense classification, failed/ambiguous CRED alerts, destination matching states, and Gmail message-ID deduplication.
+- [ ] Apply `supabase/migrations/202612310001_gmail_cred_card_settlements.sql` in Supabase. It adds optional four-digit account suffixes and constrained review-suggestion destination/status fields plus an authenticated owner-checking confirmation RPC. It does not alter RLS policies or ledger tables.
+- [x] `node --test src/lib/gmail/extract.test.mjs` passed 16 tests; `npx tsc --noEmit` and `git diff --check` passed. Live Gmail and Supabase migration behavior remain unverified; no Gmail scan was run.
+- [ ] There is no separate CRED confirmation email parser, so cross-email duplicate matching is not added. The supported HDFC alert is deduplicated by the existing unique `(user_id, gmail_message_id)` key and conflict-ignoring upsert; amount-only matching is not used.
+- [x] Investigated the reported HDFC CRED alert still showing as an expense. The extractor detects explicit CRED Club UPI debits before the generic expense rule, and the route passes the resulting transaction type directly to the database. The stale classification came from the duplicate path: `ignoreDuplicates: true` skipped the existing Gmail message ID and never corrected its previously stored expense suggestion.
+- [x] Added a narrowly scoped authenticated RPC that reclassifies only the caller's existing UPI expense whose saved description contains CRED Club, when the current extractor has positively classified that same Gmail message ID as a card settlement. It preserves the existing row and message-ID uniqueness and does not touch ledger transactions or other expenses. Batch diagnostics report the number corrected.
+- [x] Added regression assertions for the sanitized CRED fixture's type, paise amount, date and recipient, matching behavior, ordinary UPI expenses, duplicate persistence flow, and review UI mapping.
+- [ ] Apply `supabase/migrations/202612310002_reclassify_existing_gmail_cred_settlements.sql` after `202612310001_gmail_cred_card_settlements.sql`. It adds an authenticated, owner-checked RPC and does not change RLS policies.
+- [x] `node --test src/lib/gmail/extract.test.mjs`, `npx tsc --noEmit`, and `git diff --check` passed. No scan or scan-state reset was run. Runtime correction of the user's existing row remains unverified until the migration is applied and the user manually runs a scan.
+
+## Historical Next.js prerender work
+- [x] Found no render-time `Date.now()`/`new Date()` clock calls in the dashboard. Request-specific Supabase auth runs behind `connection()` and the route uses `export const instant = false` with Cache Components.
+- [x] Removed unsupported `dynamic = "force-dynamic"` exports from Gmail route handlers. Next.js 16 Cache Components remains enabled.
+- [x] TypeScript checks passed after the route configuration change.
+- [ ] Production build verification remains blocked by Google Fonts network fetch failure; this is separate from the fixed route config error.

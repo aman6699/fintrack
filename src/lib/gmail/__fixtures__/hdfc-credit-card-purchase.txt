@@ -1,0 +1,5 @@
+Dear Customer,
+
+Your HDFC Bank Credit Card ending 0007 was used for a transaction of Rs. 304.00 at Zepto on 13 Dec, 2026.
+
+This is a synthetic parser fixture using a reserved test merchant context and a fake card suffix.

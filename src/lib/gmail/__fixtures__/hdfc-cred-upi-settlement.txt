@@ -1,0 +1,8 @@
+Dear Customer,
+
+Rs.16289.00 is debited from your account ending 00001234 towards VPA payee.club@example.test (CRED Club) on 27-11-26.
+
+UPI transaction reference no.: TESTCREDREF0001.
+
+Warm regards,
+HDFC Bank

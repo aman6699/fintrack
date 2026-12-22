@@ -1,0 +1,5 @@
+Dear Customer,
+
+A transaction reversal for Rs. 13.63 at Grab on 15 Dec, 2026 has been initiated on your HDFC Bank Credit Card ending 0007.
+
+This is a synthetic parser fixture using a fake card suffix. Initiation is not confirmation of settlement.
